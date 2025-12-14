@@ -13,7 +13,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Leaf } from "lucide-react";
 import { toast } from "sonner";
-import { mockUser } from "@/lib/mockData";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -23,24 +22,57 @@ const Login = () => {
   const [signupPassword, setSignupPassword] = useState("");
   const [signupName, setSignupName] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginEmail === mockUser.email && loginPassword === mockUser.password) {
-      toast.success("Welcome back to EcoTrack!");
-      navigate("/dashboard");
-    } else {
-      toast.error("Invalid credentials.");
+    try {
+      const res = await fetch("http://localhost:4000/api/users/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data));
+        toast.success("Welcome back to EcoTrack!");
+        navigate("/dashboard");
+      } else {
+        toast.error(data.message || "Invalid credentials.");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      toast.error("Something went wrong. Please try again.");
     }
   };
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (signupEmail && signupPassword && signupName) {
-      toast.success("Registered successfully! Please login.");
-      setLoginEmail(signupEmail);
-      setLoginPassword(signupPassword);
-    } else {
+    if (!signupEmail || !signupPassword || !signupName) {
       toast.error("Please fill all fields");
+      return;
+    }
+
+    try {
+      const res = await fetch("http://localhost:4000/api/users/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: signupName, email: signupEmail, password: signupPassword }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        toast.success("Registered successfully! Please login.");
+        setLoginEmail(signupEmail);
+        setLoginPassword(signupPassword);
+        // Switch to login tab programmatically if possible, or just let user do it.
+        // For now, auto-filling fields is good.
+      } else {
+        toast.error(data.message || "Registration failed.");
+      }
+    } catch (error) {
+      console.error("Signup error:", error);
+      toast.error("Something went wrong. Please try again.");
     }
   };
 
@@ -49,12 +81,12 @@ const Login = () => {
       <div className="w-full max-w-md animate-scale-in">
         {/* Logo + Title */}
         <div className="text-center mb-8">
-            <div className="flex items-center justify-center gap-2 mb-4">
+          <div className="flex items-center justify-center gap-2 mb-4">
             <img src="/logo.ico" alt="EcoTrack Logo" className="h-12 w-12" />
             <h1 className="text-4xl font-bold text-primary">EcoTrack</h1>
           </div>
           <p className="text-muted-foreground">
-            Track your carbon footprint, save the planet 
+            Track your carbon footprint, save the planet
           </p>
         </div>
 

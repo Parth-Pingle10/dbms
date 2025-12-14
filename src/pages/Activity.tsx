@@ -72,36 +72,82 @@ const Activity = () => {
 
     setCalculatedEmission(emission);
     setCurrentActivityType(activityType);
-    toast.success("Emission calculated successfully!");
+
+    // Auto-save to history (but not dashboard)
+    saveToHistory(activityType, emission);
+
+    toast.success("Emission calculated and saved to history!");
   };
 
-  const addToDashboard = () => {
-    if (calculatedEmission === null) return;
+  const [lastSavedId, setLastSavedId] = useState<number | null>(null);
 
-    const activities = JSON.parse(localStorage.getItem("ecotrack-activities") || "[]");
-    const newActivity = {
-      id: Date.now(),
-      type: currentActivityType,
-      emission: calculatedEmission,
-      date: new Date().toISOString().split("T")[0],
-      timestamp: new Date().toISOString(),
-      ...(selectedActivity === "car" && { distance, mileage, fuel: fuelType }),
-      ...(selectedActivity === "electricity" && { units: electricity }),
-      ...(selectedActivity === "food" && { dietType }),
-      ...(selectedActivity === "flight" && { distance: flightDistance })
-    };
+  const saveToHistory = async (type: string, emission: number) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
 
-    activities.push(newActivity);
-    localStorage.setItem("ecotrack-activities", JSON.stringify(activities));
+    try {
+      const res = await fetch("http://localhost:4000/api/activities", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          type,
+          carbon_emission: emission,
+          date: new Date().toISOString().split("T")[0],
+          show_on_dashboard: false // Default to false
+        }),
+      });
 
-    toast.success("Activity added to dashboard!");
+      if (res.ok) {
+        const data = await res.json();
+        setLastSavedId(data.id);
+        console.log("Auto-saved to history, ID:", data.id);
+      }
+    } catch (err) {
+      console.error("Auto-save error:", err);
+    }
+  };
 
-    setSelectedActivity("");
-    setDistance("");
-    setMileage("");
-    setElectricity("");
-    setFlightDistance("");
-    setCalculatedEmission(null);
+  const addToDashboard = async () => {
+    if (!lastSavedId) {
+      toast.error("No recent activity to add. Please calculate first.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch(`http://localhost:4000/api/activities/${lastSavedId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          show_on_dashboard: true
+        }),
+      });
+
+      if (res.ok) {
+        toast.success("Activity added to dashboard!");
+        // Reset form
+        setSelectedActivity("");
+        setDistance("");
+        setMileage("");
+        setElectricity("");
+        setFlightDistance("");
+        setCalculatedEmission(null);
+        setLastSavedId(null);
+      } else {
+        toast.error("Failed to update dashboard status");
+      }
+    } catch (err) {
+      console.error("Error adding to dashboard:", err);
+      toast.error("Something went wrong");
+    }
   };
 
   return (

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import ThemeToggle from "./ThemeToggle";
+import CoinMeter from "./CoinMeter";
 
 const Navbar = () => {
   const location = useLocation();
@@ -26,7 +27,7 @@ const Navbar = () => {
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border bg-transparent backdrop-blur-md supports-[backdrop-filter]:bg-background/70 transition-colors duration-300">
       <div className="container flex h-16 items-center justify-between">
-        
+
         {/* 🌿 Logo Section */}
         <Link to="/dashboard" className="flex items-center gap-2 font-bold text-xl">
           <img
@@ -54,6 +55,7 @@ const Navbar = () => {
 
         {/* 🌗 Theme Toggle + Logout */}
         <div className="flex items-center gap-2">
+          <CoinMeter />
           <ThemeToggle />
           <Button
             variant="outline"
